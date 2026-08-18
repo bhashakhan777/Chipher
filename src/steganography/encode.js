@@ -1,27 +1,3 @@
-// ============================================================
-// CHiPER - STEGANOGRAPHY ENCODER
-// ============================================================
-//
-// Format stored inside image:
-//
-//   MAGIC (7 bytes)
-//   +
-//   PAYLOAD LENGTH (4 bytes)
-//   +
-//   UTF-8 encrypted JSON
-//
-// Example:
-//
-//   CHIPER1 + [length] + {"encryptedKey":"...","iv":"..."}
-//
-// LSB steganography:
-// - 1 bit stored in each RGB channel
-// - Alpha channel is untouched
-//
-// IMPORTANT:
-// - Always output PNG.
-// - JPEG can destroy LSB data.
-// ============================================================
 
 const MAGIC = "CHIPER1";
 
