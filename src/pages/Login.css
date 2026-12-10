@@ -1,0 +1,276 @@
+
+.chiper-login-page {
+  min-height: 100vh;
+  background: #080d0a;
+  color: #e8f0e9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 35px 18px;
+  position: relative;
+  overflow: hidden;
+  font-family: "DM Sans", sans-serif;
+}
+
+.login-container {
+  width: 100%;
+  max-width: 440px;
+  position: relative;
+  z-index: 2;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  margin-bottom: 28px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.brand-icon {
+  width: 37px;
+  height: 37px;
+  border-radius: 11px;
+  background: #8cb99a;
+  color: #08110b;
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.login-card {
+  background: rgba(17, 23, 20, 0.96);
+  border: 1px solid #253029;
+  border-radius: 20px;
+  padding: 35px;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4);
+}
+
+.login-tag {
+  color: #8cb99a;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.login-heading h1 {
+  font-family: "Outfit", sans-serif;
+  font-size: 32px;
+  line-height: 1.2;
+  margin: 13px 0 10px;
+}
+
+.login-heading p {
+  color: #89978d;
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 25px;
+}
+
+.login-tabs {
+  display: flex;
+  padding: 5px;
+  background: #080d0a;
+  border-radius: 10px;
+  margin-bottom: 25px;
+}
+
+.login-tabs button {
+  flex: 1;
+  padding: 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #89978d;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.login-tabs button.active {
+  background: #253029;
+  color: #a8d1b4;
+}
+
+.login-card form {
+  display: flex;
+  flex-direction: column;
+}
+
+.login-card label {
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 9px;
+  color: #c9d6cb;
+}
+
+.login-card input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #080d0a;
+  border: 1px solid #303d34;
+  color: #e8f0e9;
+  border-radius: 9px;
+  padding: 14px;
+  outline: none;
+  font-size: 14px;
+  margin-bottom: 20px;
+  transition: border 0.2s;
+}
+
+.login-card input:focus {
+  border-color: #8cb99a;
+}
+
+.login-card input::placeholder {
+  color: #647168;
+}
+
+.login-submit {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 9px;
+  background: #8cb99a;
+  color: #08110b;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  transition: 0.2s;
+}
+
+.login-submit:hover {
+  background: #a8d1b4;
+  transform: translateY(-1px);
+}
+
+.login-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.login-footer {
+  text-align: center;
+  color: #68766d;
+  font-size: 11px;
+  margin-top: 25px;
+}
+
+.login-bottom {
+  display: flex;
+  justify-content: space-between;
+  color: #56645a;
+  font-size: 9px;
+  letter-spacing: 1.2px;
+  margin-top: 22px;
+}
+
+.login-glow {
+  position: absolute;
+  width: 350px;
+  height: 350px;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.glow-one {
+  background: #398c54;
+  top: -120px;
+  left: -100px;
+}
+
+.glow-two {
+  background: #4c8d6b;
+  bottom: -150px;
+  right: -100px;
+}
+
+.otp-icon {
+  width: 55px;
+  height: 55px;
+  border-radius: 15px;
+  background: #253b2d;
+  display: grid;
+  place-items: center;
+  color: #a8d1b4;
+  font-size: 26px;
+  margin-bottom: 25px;
+}
+
+.otp-heading h1 {
+  font-size: 29px;
+}
+
+.otp-input {
+  text-align: center;
+  letter-spacing: 12px;
+  font-size: 25px !important;
+  font-weight: 800;
+}
+
+.login-error,
+.login-success {
+  padding: 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  margin-bottom: 15px;
+  line-height: 1.5;
+}
+
+.login-error {
+  background: #3a1e1e;
+  color: #ffaaaa;
+}
+
+.login-success {
+  background: #1b3525;
+  color: #a8d1b4;
+}
+
+.back-button,
+.resend-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: block;
+  margin: 18px auto 0;
+  font-size: 13px;
+}
+
+.back-button {
+  color: #a8b9aa;
+}
+
+.resend-button {
+  color: #8cb99a;
+}
+
+.resend-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 25px 20px;
+  }
+
+  .login-heading h1 {
+    font-size: 27px;
+  }
+
+  .login-bottom {
+    font-size: 8px;
+  }
+}

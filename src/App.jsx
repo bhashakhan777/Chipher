@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { supabase } from "./lib/supabase";
+import Login from "./pages/Login";
 
 import {
   generateKeyPair,
@@ -32,6 +34,128 @@ function App() {
   // =========================================================
 
   const [page, setPage] = useState("home");
+ const [isLoggedIn, setIsLoggedIn] = useState(false);
+const [authChecking, setAuthChecking] = useState(true);
+const [currentUsername, setCurrentUsername] = useState("");
+
+// =========================================================
+// RESTORE EXISTING LOGIN SESSION
+// =========================================================
+
+useEffect(() => {
+  let mounted = true;
+
+  const restoreSession = async () => {
+    const { data, error } = await supabase.auth.getSession();
+
+    if (!mounted) return;
+
+    if (error) {
+      console.error("Session restore failed:", error.message);
+    }
+
+    const session = data?.session;
+
+    setIsLoggedIn(!!session);
+    setCurrentUsername(
+      session?.user?.user_metadata?.username || ""
+    );
+    setAuthChecking(false);
+  };
+
+  restoreSession();
+
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((event, session) => {
+    if (!mounted) return;
+
+    setIsLoggedIn(!!session);
+    setCurrentUsername(
+      session?.user?.user_metadata?.username || ""
+    );
+
+    if (event === "SIGNED_OUT") {
+      setPage("home");
+    }
+  });
+
+  return () => {
+    mounted = false;
+    subscription.unsubscribe();
+  };
+}, []);
+
+
+// =========================================================
+// REGISTER AND LOGIN
+// =========================================================
+
+const handleAuthenticate = async ({
+  mode,
+  username,
+  password,
+}) => {
+  const { data, error } = await supabase.functions.invoke(
+    "chiper-auth",
+    {
+      body: {
+        mode,
+        username,
+        password,
+      },
+    }
+  );
+
+  if (error) {
+    let errorMessage = error.message;
+
+    try {
+      const response = await error.context.json();
+      errorMessage = response.error || errorMessage;
+    } catch {
+      // Keep the original error message.
+    }
+
+    throw new Error(errorMessage);
+  }
+
+  if (!data?.session?.access_token || !data?.session?.refresh_token) {
+    throw new Error(data?.error || "Authentication failed.");
+  }
+
+  const { error: sessionError } = await supabase.auth.setSession({
+    access_token: data.session.access_token,
+    refresh_token: data.session.refresh_token,
+  });
+
+  if (sessionError) {
+    throw new Error(sessionError.message);
+  }
+
+  setCurrentUsername(username);
+  setIsLoggedIn(true);
+  setPage("home");
+};
+
+
+// =========================================================
+// LOGOUT
+// =========================================================
+
+const handleLogout = async () => {
+  const { error } = await supabase.auth.signOut();
+
+  if (error) {
+    alert("Logout failed: " + error.message);
+    return;
+  }
+
+  setIsLoggedIn(false);
+  setCurrentUsername("");
+  setPage("home");
+};
+
 
 
   // =========================================================
@@ -774,25 +898,15 @@ alert(
   // =========================================================
 
   return (
-
-    <div className="app">
-
-
-      {/* =====================================================
-          NAVBAR
-      ====================================================== */}
-
-      <nav className="navbar">
-
-        <div
-          className="logo"
-          onClick={() => setPage("home")}
-        >
-
-          CHI<span>PER</span>
-
-        </div>
-
+  <>
+ {authChecking ? (
+  <div className="chiper-login-page">
+    <p>Checking your login session...</p>
+  </div>
+) : !isLoggedIn ? (
+  <Login onAuthenticate={handleAuthenticate} />
+) : (
+      <div className="app">
 
         <div className="nav-links">
 
@@ -842,10 +956,16 @@ alert(
           >
             My Keys
           </button>
+          <button onClick={handleLogout}>
+  Logout
+</button>
+<span className="logged-in-user">
+  Welcome, {currentUsername}
+</span>
 
         </div>
 
-      </nav>
+      
 
 
       {/* =====================================================
@@ -1513,10 +1633,11 @@ alert(
       )}
 
     </div>
+    )}
 
+  </>
   );
 
 }
-
 
 export default App;
