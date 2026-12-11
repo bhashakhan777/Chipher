@@ -1,53 +1,135 @@
 
 import { useState } from "react";
+import { supabase } from "../lib/supabase";
 import "./Login.css";
 
-export default function Login({ onAuthenticate }) {
+export default function Login() {
   const [mode, setMode] = useState("login");
+
   const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
+
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
   const isRegister = mode === "register";
+  const isVerify = mode === "verify";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setMessage("");
 
-    const cleanUsername = username.trim().toLowerCase();
+    try {
+      setLoading(true);
 
-    if (!/^[a-z0-9_]{3,24}$/.test(cleanUsername)) {
-      setError(
-        "Username must be 3–24 characters and use only letters, numbers, or underscores."
-      );
-      return;
-    }
+      // LOGIN
+      if (mode === "login") {
+        if (!email.trim() || !password) {
+          throw new Error("Enter your email and password.");
+        }
 
-    if (password.length < 8 || password.length > 72) {
-      setError("Password must be between 8 and 72 characters.");
-      return;
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim().toLowerCase(),
+          password,
+        });
+
+        if (error) throw error;
+
+        setMessage("Login successful!");
+        return;
+      }
+
+      // REGISTER
+      if (mode === "register") {
+        const cleanUsername = username.trim().toLowerCase();
+        const cleanEmail = email.trim().toLowerCase();
+
+        if (!/^[a-z0-9_]{3,24}$/.test(cleanUsername)) {
+          throw new Error(
+            "Username must be 3–24 characters and use only letters, numbers, or underscores."
+          );
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+          throw new Error("Enter a valid email address.");
+        }
+
+        if (password.length < 8 || password.length > 72) {
+          throw new Error("Password must be between 8 and 72 characters.");
+        }
+
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: {
+            data: {
+              username: cleanUsername,
+            },
+          },
+        });
+
+        if (error) throw error;
+
+        // If email confirmation is enabled, Supabase sends an OTP
+        // and does not create an authenticated session yet.
+        if (!data.session) {
+          setEmail(cleanEmail);
+          setMode("verify");
+          setMessage("A six-digit verification code has been sent to your email.");
+        } else {
+          setMessage("Account created successfully!");
+        }
+
+        return;
+      }
+
+      // VERIFY EMAIL OTP
+      if (mode === "verify") {
+        const cleanOtp = otp.trim();
+
+        if (!/^\d{6}$/.test(cleanOtp)) {
+          throw new Error("Enter the complete six-digit OTP.");
+        }
+
+        const { error } = await supabase.auth.verifyOtp({
+          email: email.trim().toLowerCase(),
+          token: cleanOtp,
+          type: "signup",
+        });
+
+        if (error) throw error;
+
+        setMessage("Email verified successfully!");
+      }
+    } catch (err) {
+      setError(err.message || "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const handleResendOtp = async () => {
+    setError("");
+    setMessage("");
 
     try {
       setLoading(true);
 
-      await onAuthenticate({
-        mode,
-        username: cleanUsername,
-        password,
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim().toLowerCase(),
       });
 
-      setMessage(
-        isRegister
-          ? "Account created successfully!"
-          : "Login successful!"
-      );
+      if (error) throw error;
+
+      setMessage("A new verification code has been sent.");
     } catch (err) {
-      setError(err.message || "Authentication failed. Please try again.");
+      setError(err.message || "Unable to resend the OTP.");
     } finally {
       setLoading(false);
     }
@@ -56,7 +138,9 @@ export default function Login({ onAuthenticate }) {
   const changeMode = (newMode) => {
     setMode(newMode);
     setUsername("");
+    setEmail("");
     setPassword("");
+    setOtp("");
     setError("");
     setMessage("");
     setShowPassword(false);
@@ -75,91 +159,125 @@ export default function Login({ onAuthenticate }) {
 
         <div className="login-card">
           <div className="login-heading">
-            <span className="login-tag">
-              SECURE COMMUNICATION
-            </span>
+            <span className="login-tag">SECURE COMMUNICATION</span>
 
             <h1>
-              {isRegister
-                ? "Create your account."
-                : "Welcome back."}
+              {isVerify
+                ? "Verify your email."
+                : isRegister
+                  ? "Create your account."
+                  : "Welcome back."}
             </h1>
 
             <p>
-              {isRegister
-                ? "Create your CHiPER identity and keep your conversations private."
-                : "Enter your username and password to access your secure space."}
+              {isVerify
+                ? `Enter the six-digit code sent to ${email}.`
+                : isRegister
+                  ? "Create your CHiPER identity and keep your conversations private."
+                  : "Enter your email and password to access your secure space."}
             </p>
           </div>
 
-          <div className="login-tabs">
-            <button
-              className={!isRegister ? "active" : ""}
-              onClick={() => changeMode("login")}
-              type="button"
-            >
-              Login
-            </button>
-
-            <button
-              className={isRegister ? "active" : ""}
-              onClick={() => changeMode("register")}
-              type="button"
-            >
-              Register
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit}>
-            <label>Username</label>
-
-            <input
-              type="text"
-              placeholder="Enter your username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-              maxLength={24}
-              required
-            />
-
-            <label>Password</label>
-
-            <div className="password-field">
-              <input
-                type={showPassword ? "text" : "password"}
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={
-                  isRegister ? "new-password" : "current-password"
-                }
-                maxLength={72}
-                required
-              />
+          {!isVerify && (
+            <div className="login-tabs">
+              <button
+                className={!isRegister ? "active" : ""}
+                onClick={() => changeMode("login")}
+                type="button"
+              >
+                Login
+              </button>
 
               <button
+                className={isRegister ? "active" : ""}
+                onClick={() => changeMode("register")}
                 type="button"
-                className="password-toggle"
-                onClick={() => setShowPassword(!showPassword)}
               >
-                {showPassword ? "Hide" : "Show"}
+                Register
               </button>
             </div>
+          )}
 
+          <form onSubmit={handleSubmit}>
             {isRegister && (
-              <p className="password-hint">
-                Use at least 8 characters for your password.
-              </p>
+              <>
+                <label>Username</label>
+                <input
+                  type="text"
+                  placeholder="Choose a username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  maxLength={24}
+                  required
+                />
+              </>
             )}
 
-            {error && (
-              <div className="login-error">{error}</div>
+            {!isVerify && (
+              <>
+                <label>Email</label>
+                <input
+                  type="email"
+                  placeholder="Enter your email address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  required
+                />
+
+                <label>Password</label>
+
+                <div className="password-field">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete={
+                      isRegister ? "new-password" : "current-password"
+                    }
+                    maxLength={72}
+                    required
+                  />
+
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+
+                {isRegister && (
+                  <p className="password-hint">
+                    Use at least 8 characters for your password.
+                  </p>
+                )}
+              </>
             )}
 
-            {message && (
-              <div className="login-success">{message}</div>
+            {isVerify && (
+              <>
+                <label>Six-Digit OTP</label>
+                <input
+                  type="text"
+                  placeholder="Enter verification code"
+                  value={otp}
+                  onChange={(e) =>
+                    setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  required
+                />
+              </>
             )}
+
+            {error && <div className="login-error">{error}</div>}
+            {message && <div className="login-success">{message}</div>}
 
             <button
               className="login-submit"
@@ -168,11 +286,36 @@ export default function Login({ onAuthenticate }) {
             >
               {loading
                 ? "Please wait..."
-                : isRegister
-                  ? "Create Account"
-                  : "Login"}
+                : isVerify
+                  ? "Verify Email"
+                  : isRegister
+                    ? "Create Account"
+                    : "Login"}
               <span>→</span>
             </button>
+
+            {isVerify && (
+              <>
+                <button
+                  type="button"
+                  className="secondary"
+                  style={{ width: "100%", marginTop: "12px" }}
+                  onClick={handleResendOtp}
+                  disabled={loading}
+                >
+                  Resend OTP
+                </button>
+
+                <button
+                  type="button"
+                  className="secondary"
+                  style={{ width: "100%", marginTop: "10px" }}
+                  onClick={() => changeMode("register")}
+                >
+                  Back to Register
+                </button>
+              </>
+            )}
           </form>
 
           <div className="login-footer">

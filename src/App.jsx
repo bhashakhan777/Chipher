@@ -91,52 +91,7 @@ useEffect(() => {
 // REGISTER AND LOGIN
 // =========================================================
 
-const handleAuthenticate = async ({
-  mode,
-  username,
-  password,
-}) => {
-  const { data, error } = await supabase.functions.invoke(
-    "chiper-auth",
-    {
-      body: {
-        mode,
-        username,
-        password,
-      },
-    }
-  );
 
-  if (error) {
-    let errorMessage = error.message;
-
-    try {
-      const response = await error.context.json();
-      errorMessage = response.error || errorMessage;
-    } catch {
-      // Keep the original error message.
-    }
-
-    throw new Error(errorMessage);
-  }
-
-  if (!data?.session?.access_token || !data?.session?.refresh_token) {
-    throw new Error(data?.error || "Authentication failed.");
-  }
-
-  const { error: sessionError } = await supabase.auth.setSession({
-    access_token: data.session.access_token,
-    refresh_token: data.session.refresh_token,
-  });
-
-  if (sessionError) {
-    throw new Error(sessionError.message);
-  }
-
-  setCurrentUsername(username);
-  setIsLoggedIn(true);
-  setPage("home");
-};
 
 
 // =========================================================
@@ -904,7 +859,7 @@ alert(
     <p>Checking your login session...</p>
   </div>
 ) : !isLoggedIn ? (
-  <Login onAuthenticate={handleAuthenticate} />
+  <Login/>
 ) : (
       <div className="app">
 
