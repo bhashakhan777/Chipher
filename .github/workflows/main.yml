@@ -1,0 +1,119 @@
+name: CHiPER CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: build
+        run: npm run build
+      - if: always()
+        continue-on-error: true
+        env:
+          CHECK_STATUS: ${{ steps.build.outcome || 'failure' }}
+        run: |
+          mkdir -p reports
+          node --input-type=module <<'NODE'
+          import { writeFile } from "node:fs/promises";
+          const status = process.env.CHECK_STATUS === "success" ? "PASS" : "FAIL";
+          const row = ["BUILD", "CI check", "Vite production build", "Build completes successfully", status === "PASS" ? "Build completed successfully" : "Build failed; see workflow logs", status, "", "Medium"];
+          const csv = [
+            ["Test ID", "Category", "Test Scenario", "Expected Result", "Actual Result", "Status", "Execution Time (ms)", "Severity"],
+            row
+          ].map(values => values.map(value => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\r\n") + "\r\n";
+          await writeFile("reports/build-Report.csv", csv, "utf8");
+          NODE
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-report
+          path: reports/build-Report.csv
+          if-no-files-found: warn
+
+  audit:
+    name: npm dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: audit
+        run: |
+          mkdir -p reports
+          npm audit --json | tee reports/npm-audit.json
+      - if: always()
+        continue-on-error: true
+        env:
+          CHECK_STATUS: ${{ steps.audit.outcome || 'failure' }}
+        run: |
+          mkdir -p reports
+          node --input-type=module <<'NODE'
+          import { writeFile } from "node:fs/promises";
+          const status = process.env.CHECK_STATUS === "success" ? "PASS" : "FAIL";
+          const row = ["AUDIT", "CI check", "npm dependency advisory audit", "Audit completes without vulnerabilities", status === "PASS" ? "No vulnerabilities reported" : "Audit failed; see workflow logs", status, "", "High"];
+          const csv = [
+            ["Test ID", "Category", "Test Scenario", "Expected Result", "Actual Result", "Status", "Execution Time (ms)", "Severity"],
+            row
+          ].map(values => values.map(value => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\r\n") + "\r\n";
+          await writeFile("reports/audit-Report.csv", csv, "utf8");
+          NODE
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: audit-report
+          path: |
+            reports/audit-Report.csv
+            reports/npm-audit.json
+          if-no-files-found: warn
+
+  selenium:
+    name: Selenium end-to-end suite
+    needs: [build, audit]
+    if: ${{ always() && needs.build.result == 'success' && needs.audit.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CHIPER_BASE_URL: ${{ secrets.CHIPER_BASE_URL }}
+      CHIPER_TEST_EMAIL: ${{ secrets.CHIPER_TEST_EMAIL }}
+      CHIPER_TEST_PASSWORD: ${{ secrets.CHIPER_TEST_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: credentials
+        name: Check required test secrets without printing values
+        run: |
+          if [ -n "$CHIPER_BASE_URL" ] && [ -n "$CHIPER_TEST_EMAIL" ] && [ -n "$CHIPER_TEST_PASSWORD" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Selenium skipped: configure CHIPER_BASE_URL, CHIPER_TEST_EMAIL, and CHIPER_TEST_PASSWORD as repository secrets."
+          fi
+      - if: steps.credentials.outputs.available == 'true'
+        id: selenium
+        run: npm run test:e2e
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: selenium-csv-report
+          path: reports/Selenium-E2E-Report.csv
+          if-no-files-found: warn

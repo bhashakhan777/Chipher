@@ -20,7 +20,9 @@
 
     "build": "vite build",
 
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "node selenium-tests/tests/login-tests.js",
+    "test:load": "node load-tests/baseline.js"
 
   },
 
@@ -37,6 +39,8 @@
   "devDependencies": {
 
     "@vitejs/plugin-react": "^5.0.2",
+
+    "selenium-webdriver": "^4.55.0",
 
     "vite": "^7.1.2"
 

@@ -1,0 +1,2 @@
+"Test ID","Category","Test Scenario","Expected Result","Actual Result","Status","Execution Time (ms)","Severity"
+"BUILD","CI check","Vite production build","Check completes successfully","Check completed successfully","PASS","","Medium"

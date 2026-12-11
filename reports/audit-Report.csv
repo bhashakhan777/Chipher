@@ -1,0 +1,2 @@
+"Test ID","Category","Test Scenario","Expected Result","Actual Result","Status","Execution Time (ms)","Severity"
+"AUDIT","CI check","npm dependency advisory audit","Check completes successfully","Check completed successfully","PASS","","Medium"
