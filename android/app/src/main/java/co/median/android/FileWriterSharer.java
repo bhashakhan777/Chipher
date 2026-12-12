@@ -61,8 +61,9 @@ public class FileWriterSharer {
         @JavascriptInterface
         public void postMessage(String jsonMessage) {
             Log.d(TAG, "got message " + jsonMessage);
+            JSONObject json = null;
             try {
-                JSONObject json = new JSONObject(jsonMessage);
+                json = new JSONObject(jsonMessage);
                 String event = LeanUtils.optString(json, "event");
                 if ("fileStart".equals(event)) {
                     onFileStart(json);
@@ -75,9 +76,22 @@ public class FileWriterSharer {
                 }
             } catch (JSONException e) {
                 GNLog.getInstance().logError(TAG, "Error parsing message as json", e);
-            } catch (IOException e) {
-                GNLog.getInstance().logError(TAG, "IO Error", e);
+                failEncryptedSave(json, e);
+            } catch (Exception e) {
+                GNLog.getInstance().logError(TAG, "File bridge operation failed", e);
+                failEncryptedSave(json, e);
             }
+        }
+
+        private void failEncryptedSave(JSONObject message, Exception error) {
+            if (message == null) return;
+            String identifier = LeanUtils.optString(message, "id");
+            FileInfo info = idToFileInfo.get(identifier);
+            if (info == null || !info.saveToChiperFolder) return;
+            discardPartialFile(info);
+            idToFileInfo.remove(identifier);
+            FileDownloader.runErrorCallback(context, info.callback,
+                    "Android could not save the encrypted PNG: " + error.getMessage());
         }
     }
 
@@ -242,7 +256,7 @@ public class FileWriterSharer {
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.MediaColumns.DISPLAY_NAME, info.name + "." + info.extension);
                 values.put(MediaStore.MediaColumns.MIME_TYPE, "image/png");
-                values.put(MediaStore.MediaColumns.RELATIVE_PATH, "Chiper/");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Chiper/");
                 values.put(MediaStore.MediaColumns.IS_PENDING, 1);
                 Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) throw new IOException("Could not create the Chiper image file.");
@@ -250,7 +264,7 @@ public class FileWriterSharer {
                 info.fileOutputStream = resolver.openOutputStream(uri);
                 if (info.fileOutputStream == null) throw new IOException("Could not open the Chiper image file.");
             } else {
-                File directory = new File(Environment.getExternalStorageDirectory(), "Chiper");
+                File directory = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Chiper");
                 if (!directory.exists() && !directory.mkdirs()) throw new IOException("Could not create the Chiper folder.");
                 info.savedFile = FileDownloader.createOutputFile(directory, info.name, info.extension);
                 info.fileOutputStream = new BufferedOutputStream(new FileOutputStream(info.savedFile));

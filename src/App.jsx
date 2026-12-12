@@ -544,7 +544,7 @@ saveEncryptedImage(chiperImage)
   .then((saved) => {
     setImageSaveStatus(
       saved.method === "native"
-        ? `Encrypted PNG saved to the Chiper folder as ${saved.filename}.`
+        ? `Encrypted PNG saved to Pictures/Chiper as ${saved.filename}.`
         : `Browser download started for ${saved.filename}. The Chiper folder was not used.`
     );
   })

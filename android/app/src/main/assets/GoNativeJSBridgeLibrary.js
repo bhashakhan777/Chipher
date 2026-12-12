@@ -134,13 +134,20 @@ median.chiper = {
         }
 
         var blobUrl = URL.createObjectURL(params.image);
-        return addCommandCallback('median://chiper/saveEncryptedImage', {
+        var timeoutId;
+        var saveRequest = addCommandCallback('median://chiper/saveEncryptedImage', {
             url: blobUrl,
             filename: params.filename,
             mimeType: params.mimeType
-        }).finally(function(result) {
+        });
+        var timeout = new Promise(function(resolve, reject) {
+            timeoutId = setTimeout(function() {
+                reject({ error: 'Android did not confirm the image save within 2 minutes.' });
+            }, 120000);
+        });
+        return Promise.race([saveRequest, timeout]).finally(function() {
+            clearTimeout(timeoutId);
             URL.revokeObjectURL(blobUrl);
-            return result;
         });
     }
 };
