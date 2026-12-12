@@ -1,0 +1,13 @@
+# Native Android project and generated Gradle files are not website assets.
+android/
+Chipher.apk
+
+# Local reports, tests, and scripts are not needed for the website deployment.
+reports/
+load-tests/
+selenium-tests/
+security-tests/
+scripts/
+
+# Never upload local environment files.
+.env*
