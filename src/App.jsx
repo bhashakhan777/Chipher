@@ -539,19 +539,21 @@ console.log(
 );
 
 setEncryptedImageBlob(chiperImage);
-try {
-  const saved = await saveEncryptedImage(chiperImage);
-  setImageSaveStatus(
-    saved.method === "native"
-      ? `Encrypted PNG saved to the CHiPER folder as ${saved.filename}.`
-      : `Browser download started for ${saved.filename}. The CHiPER folder was not used.`
-  );
-} catch (saveError) {
-  console.error("Encrypted PNG save failed:", saveError);
-  setImageSaveStatus(
-    `${saveError.message} Use the download button to save the encrypted PNG with your browser.`
-  );
-}
+setImageSaveStatus("Saving encrypted PNG...");
+saveEncryptedImage(chiperImage)
+  .then((saved) => {
+    setImageSaveStatus(
+      saved.method === "native"
+        ? `Encrypted PNG saved to the Chiper folder as ${saved.filename}.`
+        : `Browser download started for ${saved.filename}. The Chiper folder was not used.`
+    );
+  })
+  .catch((saveError) => {
+    console.error("Encrypted PNG save failed:", saveError);
+    setImageSaveStatus(
+      `${saveError.message} Use the download button to save the encrypted PNG with your browser.`
+    );
+  });
 
 console.log(
   "STEP 5 COMPLETE"
