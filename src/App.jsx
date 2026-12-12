@@ -25,6 +25,7 @@ import {
 import {
   decodeMessageFromImage
 } from "./steganography/decode";
+import { saveEncryptedImage, downloadEncryptedImage } from "./utils/nativeImageSaver";
 
 
 function App() {
@@ -141,6 +142,8 @@ const handleLogout = async () => {
 
   const [encryptionLoading, setEncryptionLoading] =
     useState(false);
+  const [imageSaveStatus, setImageSaveStatus] = useState("");
+  const [encryptedImageBlob, setEncryptedImageBlob] = useState(null);
 
 
   // =========================================================
@@ -425,6 +428,8 @@ const handleLogout = async () => {
       setEncryptionLoading(true);
 
       setEncryptedData("");
+      setImageSaveStatus("");
+      setEncryptedImageBlob(null);
 
 
       // ======================================================
@@ -533,50 +538,25 @@ console.log(
   "STEP 5: Saving CHiPER image..."
 );
 
-const downloadURL =
-  URL.createObjectURL(chiperImage);
-
-const link =
-  document.createElement("a");
-
-link.href =
-  downloadURL;
-
-link.download =
-  "chiper-image.png";
-
-link.style.display =
-  "none";
-
-document.body.appendChild(
-  link
-);
-
-link.click();
-
-document.body.removeChild(
-  link
-);
-
-// Do NOT revoke immediately.
-// Give Android/WebView enough time to process the download.
-
-setTimeout(() => {
-
-  URL.revokeObjectURL(
-    downloadURL
+setEncryptedImageBlob(chiperImage);
+try {
+  const saved = await saveEncryptedImage(chiperImage);
+  setImageSaveStatus(
+    saved.method === "native"
+      ? `Encrypted PNG saved to the CHiPER folder as ${saved.filename}.`
+      : `Browser download started for ${saved.filename}. The CHiPER folder was not used.`
   );
-
-}, 5000);
+} catch (saveError) {
+  console.error("Encrypted PNG save failed:", saveError);
+  setImageSaveStatus(
+    `${saveError.message} Use the download button to save the encrypted PNG with your browser.`
+  );
+}
 
 console.log(
   "STEP 5 COMPLETE"
 );
 
-alert(
-  "✅ CHiPER image created successfully!\n\n" +
-  "The image has been saved as chiper-image.png."
-);
     }
 
     finally {
@@ -1199,7 +1179,20 @@ alert(
 
                   <br />
 
-                  🖼️ CHiPER image downloaded.
+                  {imageSaveStatus}
+
+                  {encryptedImageBlob && (
+                    <>
+                      <br />
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => downloadEncryptedImage(encryptedImageBlob)}
+                      >
+                        Download encrypted PNG
+                      </button>
+                    </>
+                  )}
 
                 </p>
 
