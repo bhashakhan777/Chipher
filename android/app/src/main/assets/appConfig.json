@@ -489,8 +489,8 @@
         "animationFrameDark": null
       },
       "android": {
-        "backgroundColor": "#FFFFFF",
-        "backgroundColorDark": "#1A100B",
+        "backgroundColor": "#050816",
+        "backgroundColorDark": "#050816",
         "showSplash": true,
         "animated": false,
         "animationLoop": "once",
