@@ -1,15 +1,11 @@
 const MIME_TYPE = "image/png";
-let lastFilenameSecond = "";
+let lastFilenameTime = 0;
 
 function createFilename(date = new Date()) {
-  let timestamp = date;
+  const timestamp = new Date(Math.max(date.getTime(), lastFilenameTime + 1000));
+  lastFilenameTime = timestamp.getTime();
   const pad = (value) => String(value).padStart(2, "0");
-  let stamp = formatTimestamp(timestamp, pad);
-  if (stamp <= lastFilenameSecond) {
-    timestamp = new Date(timestamp.getTime() + 1000);
-    stamp = formatTimestamp(timestamp, pad);
-  }
-  lastFilenameSecond = stamp;
+  const stamp = formatTimestamp(timestamp, pad);
   return `CHiPER_${stamp}.png`;
 }
 
@@ -40,7 +36,7 @@ function downloadWithBrowser(blob, filename) {
 }
 
 /**
- * Native bridge contract: saveEncryptedImage({ image: ArrayBuffer, mimeType, filename })
+ * Native bridge contract: saveEncryptedImage({ image: Blob, mimeType, filename })
  * resolves with { success: true } after the file is written, or rejects/returns
  * { success: false, error } on failure. Android must implement this bridge method.
  */
@@ -58,9 +54,9 @@ export async function saveEncryptedImage(blob) {
   }
 
   try {
-    // ArrayBuffer is binary-safe and avoids expanding large image data to Base64.
+    // Pass the Blob to Median's native writer, which streams it in chunks.
     const result = await saveNative.call(window.median.chiper, {
-      image: await blob.arrayBuffer(),
+      image: blob,
       mimeType: MIME_TYPE,
       filename,
     });
@@ -69,7 +65,8 @@ export async function saveEncryptedImage(blob) {
     }
     return { method: "native", filename };
   } catch (error) {
-    throw new Error(`CHiPER folder save failed: ${error?.message || "Unknown native saving error."}`);
+    const reason = typeof error === "string" ? error : error?.message;
+    throw new Error(`CHiPER folder save failed: ${reason || "Unknown native saving error."}`);
   }
 }
 
