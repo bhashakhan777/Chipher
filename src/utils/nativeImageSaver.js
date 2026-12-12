@@ -15,11 +15,8 @@ function formatTimestamp(date, pad) {
 
 function getNativeSaveMethod() {
   const median = window.median;
-  const inMedianAndroidApp = Boolean(
-    median && /Android/i.test(navigator.userAgent)
-  );
   const method = median?.chiper?.saveEncryptedImage;
-  return inMedianAndroidApp && typeof method === "function" ? method : null;
+  return typeof method === "function" ? method : null;
 }
 
 function downloadWithBrowser(blob, filename) {
