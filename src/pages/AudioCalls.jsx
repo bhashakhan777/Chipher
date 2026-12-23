@@ -11,6 +11,14 @@ function MicIcon({ muted = false }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3Zm-6-4v1a6 6 0 0 0 12 0v-1M12 17v4m-4 0h8" />{muted && <path d="m4 4 16 16" />}</svg>;
 }
 
+function CameraIcon({ off = false }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-1l5 3V5l-5 3V7a2 2 0 0 0-2-2Z" />{off && <path d="m4 4 16 16" />}</svg>;
+}
+
+function SwitchCameraIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7h-3l-2-2H9L7 7H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z" /><path d="M8 12a4 4 0 0 1 7-2l1 1m0-3v3h-3m3 1a4 4 0 0 1-7 2l-1-1m0 3v-3h3" /></svg>;
+}
+
 function formatDuration(seconds) {
   return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
@@ -32,16 +40,23 @@ const statusLabels = {
 export default function AudioCalls({ active = false, userId = "" }) {
   const serviceRef = useRef(null);
   const remoteAudioRef = useRef(null);
+  const remoteVideoRef = useRef(null);
+  const localVideoRef = useRef(null);
   const durationStartedAtRef = useRef(null);
   const [username, setUsername] = useState("");
   const [matches, setMatches] = useState([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [incoming, setIncoming] = useState(null);
+  const [localStream, setLocalStream] = useState(null);
+  const [remoteStream, setRemoteStream] = useState(null);
+  const [remoteStreamRevision, setRemoteStreamRevision] = useState(0);
   const [callState, setCallState] = useState({ status: "idle", call: null, message: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [remoteCameraEnabled, setRemoteCameraEnabled] = useState(true);
   const [seconds, setSeconds] = useState(0);
   const [showCallResult, setShowCallResult] = useState(false);
 
@@ -51,21 +66,25 @@ export default function AudioCalls({ active = false, userId = "" }) {
       onState: (next) => {
         if (!mounted) return;
         if (next.status === "ringing") setShowCallResult(false);
+        if (next.call?.callType === "video" && ["ringing", "connecting"].includes(next.status)) {
+          setCameraEnabled(true);
+          setRemoteCameraEnabled(true);
+        }
         setCallState(next);
         if (next.status === "connected" && !durationStartedAtRef.current) durationStartedAtRef.current = Date.now();
         if (terminalStatuses.has(next.status)) {
           durationStartedAtRef.current = null;
           setSeconds(0);
           setMuted(false);
+          setCameraEnabled(true);
+          setRemoteCameraEnabled(true);
           setShowCallResult(true);
         }
       },
       onIncomingCall: (call) => { if (mounted) setIncoming(call); },
-      onRemoteStream: (stream) => {
-        if (!mounted || !remoteAudioRef.current) return;
-        remoteAudioRef.current.srcObject = stream;
-        if (stream) remoteAudioRef.current.play().catch(() => setError("Tap the page once to enable incoming audio."));
-      },
+      onLocalStream: (stream) => { if (mounted) setLocalStream(stream); },
+      onRemoteStream: (stream) => { if (mounted) { setRemoteStream(stream); setRemoteStreamRevision((revision) => revision + 1); } },
+      onRemoteCameraState: (enabled) => { if (mounted) setRemoteCameraEnabled(enabled); },
       onError: (cause) => { if (mounted) setError(cause?.message || "The call could not continue."); },
     });
     serviceRef.current = service;
@@ -126,6 +145,39 @@ export default function AudioCalls({ active = false, userId = "" }) {
     return () => clearTimeout(timer);
   }, [showCallResult, callState.status]);
 
+  const callActive = Boolean(callState.call) && !terminalStatuses.has(callState.status);
+  const isVideoCall = callState.call?.callType === "video";
+  const remoteHasVideo = Boolean(remoteStream?.getVideoTracks?.().some((track) => track.readyState !== "ended"));
+  const localHasVideo = Boolean(localStream?.getVideoTracks?.().some((track) => track.readyState !== "ended"));
+  const showRemoteVideo = isVideoCall && remoteHasVideo && remoteCameraEnabled;
+  const showLocalVideo = isVideoCall && localHasVideo && cameraEnabled;
+
+  useEffect(() => {
+    const audio = remoteAudioRef.current;
+    if (!audio) return undefined;
+    audio.srcObject = remoteStream || null;
+    if (remoteStream) audio.play().catch(() => setError("Tap once to enable incoming call audio."));
+    return () => { if (audio.srcObject === remoteStream) audio.srcObject = null; };
+  }, [remoteStream, remoteStreamRevision]);
+
+  useEffect(() => {
+    const video = remoteVideoRef.current;
+    if (!video) return undefined;
+    video.muted = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.srcObject = isVideoCall && remoteStream ? remoteStream : null;
+    if (isVideoCall && remoteStream) video.play().catch(() => setError("Tap once to enable incoming video."));
+    return () => { if (video.srcObject === remoteStream) video.srcObject = null; };
+  }, [isVideoCall, remoteStream, remoteStreamRevision]);
+
+  useEffect(() => {
+    const video = localVideoRef.current;
+    if (!video || !isVideoCall || !callActive || !localStream) return undefined;
+    serviceRef.current?.attachLocalPreview(video).catch((cause) => setError(cause.message || "Could not start your local video preview."));
+    return () => { video.srcObject = null; };
+  }, [isVideoCall, callActive, localStream]);
+
   const run = async (action) => {
     setError("");
     setBusy(true);
@@ -134,7 +186,6 @@ export default function AudioCalls({ active = false, userId = "" }) {
     finally { setBusy(false); }
   };
 
-  const callActive = Boolean(callState.call) && !terminalStatuses.has(callState.status);
   const callPeerName = callState.call?.peerUsername || "CHiPER user";
   const callCanMute = ["connecting", "connected", "reconnecting"].includes(callState.status);
   const terminalLabel = callState.status === "cancelled" && callState.message?.includes("timed out") ? "No answer" : statusLabels[callState.status] || "Call ended";
@@ -156,7 +207,7 @@ export default function AudioCalls({ active = false, userId = "" }) {
         {!searching && !searchError && username.trim() && matches.length === 0 && <p className="call-search-state">No matching users found.</p>}
         {matches.length > 0 && <ul className="call-user-results" aria-label="Matching CHiPER users">{matches.map((user) => {
           const id = user.id || user.user_id;
-          return <li className="call-user-row" key={id}><span className="call-user-avatar">{user.username.slice(0, 1).toUpperCase()}</span><span className="call-user-name">@{user.username}</span><button className="call-user-action" type="button" disabled={busy || callActive || Boolean(incoming)} onClick={() => run(() => serviceRef.current.callUsername(user.username))}><PhoneIcon />Call</button></li>;
+          return <li className="call-user-row" key={id}><span className="call-user-avatar">{user.username.slice(0, 1).toUpperCase()}</span><span className="call-user-name">@{user.username}</span><span className="call-user-actions"><button className="call-user-action" type="button" disabled={busy || callActive || Boolean(incoming)} onClick={() => run(() => serviceRef.current.callUsername(user.username, "audio"))}><PhoneIcon />Audio Call</button><button className="call-user-action call-user-video-action" type="button" disabled={busy || callActive || Boolean(incoming)} onClick={() => run(() => serviceRef.current.callUsername(user.username, "video"))}><CameraIcon />Video Call</button></span></li>;
         })}</ul>}
       </section>
 
@@ -164,16 +215,16 @@ export default function AudioCalls({ active = false, userId = "" }) {
       <p className="call-privacy-note">Audio connects directly when network conditions allow. CHiPER does not claim end-to-end encrypted media.</p>
     </main>}
 
-    <audio ref={remoteAudioRef} autoPlay playsInline />
+    <audio ref={remoteAudioRef} autoPlay playsInline className="call-remote-audio" />
 
     {incoming && !callActive && <div className="call-dialog-backdrop"><section className="call-dialog incoming-call-dialog" role="dialog" aria-modal="true" aria-labelledby="incoming-call-title">
-      <span className="call-dialog-icon"><PhoneIcon /></span><span className="call-eyebrow">INCOMING AUDIO CALL</span>
+      <span className="call-dialog-icon">{incoming.callType === "video" ? <CameraIcon /> : <PhoneIcon />}</span><span className="call-eyebrow">INCOMING {incoming.callType === "video" ? "VIDEO" : "AUDIO"} CALL</span>
       <h2 id="incoming-call-title">@{incoming.callerUsername}</h2><p>is calling you</p>
       {error && <p className="call-error" role="alert">{error}</p>}
       <div className="call-dialog-actions"><button className="call-reject" disabled={busy} onClick={() => run(() => serviceRef.current.rejectCall(incoming))}><PhoneIcon end />Reject</button><button className="call-accept" disabled={busy} onClick={() => run(() => serviceRef.current.acceptCall(incoming))}><PhoneIcon />Accept</button></div>
     </section></div>}
 
-    {callActive && <aside className={`active-call-panel ${callState.status === "ringing" ? "is-ringing" : ""}`} aria-live="polite">
+    {callActive && !isVideoCall && <aside className={`active-call-panel ${callState.status === "ringing" ? "is-ringing" : ""}`} aria-live="polite">
       <div className="active-call-summary"><span className="active-call-avatar"><PhoneIcon /></span><div className="active-call-info"><strong>@{callPeerName}</strong><span className="active-call-status"><i className={`call-status-dot ${callState.status}`} />{statusLabels[callState.status] || callState.status}{callState.status === "connected" || callState.status === "reconnecting" ? ` · ${formatDuration(seconds)}` : ""}</span></div></div>
       {callState.message && <p className="call-error" role="status">{callState.message}</p>}
       {error && <p className="call-error" role="alert">{error}</p>}
@@ -182,6 +233,28 @@ export default function AudioCalls({ active = false, userId = "" }) {
         <button className="call-control call-end-control" onClick={() => run(() => serviceRef.current.endCall(callState.status === "ringing" ? "cancelled" : "ended", true))}><PhoneIcon end /><span>{callState.status === "ringing" ? "Cancel call" : "End call"}</span></button>
       </div>
     </aside>}
+
+    {callActive && isVideoCall && <main className="video-call-stage" aria-label="Video call">
+      <div className="video-call-remote">
+        <video ref={remoteVideoRef} className={showRemoteVideo ? "video-call-remote-media is-visible" : "video-call-remote-media"} autoPlay playsInline muted />
+        {!showRemoteVideo && <div className="video-call-placeholder"><span className="video-placeholder-icon"><CameraIcon off={!remoteCameraEnabled} /></span><strong>{remoteCameraEnabled ? "Waiting for video" : "Their camera is off"}</strong><span>{remoteCameraEnabled ? "Video will appear when it is available." : `@${callPeerName} turned their camera off.`}</span></div>}
+        <header className="video-call-topbar"><div><strong>@{callPeerName}</strong><span><i className={`call-status-dot ${callState.status}`} />{statusLabels[callState.status] || callState.status}{callState.status === "connected" || callState.status === "reconnecting" ? ` · ${formatDuration(seconds)}` : ""}</span></div><span className="video-call-type">Video call</span></header>
+      </div>
+
+      <aside className={`video-call-local ${showLocalVideo ? "has-local-video" : ""}`} aria-label="Your camera preview">
+        <video ref={localVideoRef} className="video-call-local-media" autoPlay playsInline muted />
+        {!showLocalVideo && <div className="video-local-placeholder"><CameraIcon off={!cameraEnabled} /><span>{cameraEnabled ? "Camera unavailable" : "Your camera is off"}</span></div>}
+        <span className="video-local-label">You</span>
+      </aside>
+
+      <div className="video-call-controls" aria-label="Video call controls">
+        <button className={`video-control ${muted ? "is-off" : ""}`} disabled={busy || !callCanMute} onClick={() => run(async () => { const next = !muted; await serviceRef.current.setMuted(next); setMuted(next); })} aria-label={muted ? "Unmute microphone" : "Mute microphone"} aria-pressed={muted}><MicIcon muted={muted} /><span>{muted ? "Unmute" : "Mute"}</span></button>
+        <button className={`video-control ${!cameraEnabled ? "is-off" : ""}`} disabled={busy || !callCanMute || !localHasVideo} onClick={() => run(async () => { const next = !cameraEnabled; const result = await serviceRef.current.setCameraEnabled(next); setCameraEnabled(result); })} aria-label={cameraEnabled ? "Turn camera off" : "Turn camera on"} aria-pressed={!cameraEnabled}><CameraIcon off={!cameraEnabled} /><span>{cameraEnabled ? "Camera off" : "Camera on"}</span></button>
+        <button className="video-control" disabled={busy || !callCanMute || !localHasVideo} onClick={() => run(() => serviceRef.current.switchCamera())} aria-label="Switch front or rear camera"><SwitchCameraIcon /><span>Switch camera</span></button>
+        <button className="video-control video-control-end" disabled={busy} onClick={() => run(() => serviceRef.current.endCall(callState.status === "ringing" ? "cancelled" : "ended", true))} aria-label={callState.status === "ringing" ? "Cancel call" : "End call"}><PhoneIcon end /><span>{callState.status === "ringing" ? "Cancel" : "End call"}</span></button>
+      </div>
+      {error && <p className="video-call-error" role="alert">{error}</p>}
+    </main>}
 
     {showCallResult && !callActive && callState.call && <div className={`call-result-toast ${callState.status}`} role="status" aria-live="polite"><span className="call-result-symbol">{callState.status === "rejected" ? "×" : callState.status === "failed" ? "!" : "✓"}</span><div><strong>{terminalLabel}</strong><span>@{callState.call.peerUsername}{callState.message ? ` · ${callState.message}` : ""}</span></div><button type="button" aria-label="Dismiss call status" onClick={() => setShowCallResult(false)}>×</button></div>}
     {error && !active && !incoming && !callActive && <div className="call-feedback-toast" role="alert">{error}<button type="button" aria-label="Dismiss notification" onClick={() => setError("")}>×</button></div>}
