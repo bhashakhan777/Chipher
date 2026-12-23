@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "./lib/supabase";
 import Login from "./pages/Login";
+import Chat from "./pages/Chat";
 
 import {
   generateKeyPair,
@@ -38,6 +39,17 @@ function App() {
  const [isLoggedIn, setIsLoggedIn] = useState(false);
 const [authChecking, setAuthChecking] = useState(true);
 const [currentUsername, setCurrentUsername] = useState("");
+const [currentUser, setCurrentUser] = useState(null);
+
+const syncProfile = async (user) => {
+  const username = user?.user_metadata?.username;
+  if (!user?.id || !username) return;
+  const { error } = await supabase.from("profiles").upsert(
+    { id: user.id, username },
+    { onConflict: "id" }
+  );
+  if (error) console.warn("Could not sync CHiPER profile:", error.message);
+};
 
 // =========================================================
 // RESTORE EXISTING LOGIN SESSION
@@ -58,10 +70,12 @@ useEffect(() => {
     const session = data?.session;
 
     setIsLoggedIn(!!session);
+    setCurrentUser(session?.user || null);
     setCurrentUsername(
       session?.user?.user_metadata?.username || ""
     );
     setAuthChecking(false);
+    if (session?.user) syncProfile(session.user);
   };
 
   restoreSession();
@@ -72,9 +86,12 @@ useEffect(() => {
     if (!mounted) return;
 
     setIsLoggedIn(!!session);
+    setCurrentUser(session?.user || null);
     setCurrentUsername(
       session?.user?.user_metadata?.username || ""
     );
+
+    if (session?.user) setTimeout(() => syncProfile(session.user), 0);
 
     if (event === "SIGNED_OUT") {
       setPage("home");
@@ -108,6 +125,7 @@ const handleLogout = async () => {
   }
 
   setIsLoggedIn(false);
+  setCurrentUser(null);
   setCurrentUsername("");
   setPage("home");
 };
@@ -893,6 +911,12 @@ console.log(
           >
             My Keys
           </button>
+          <button
+            onClick={() => setPage("chat")}
+            className={page === "chat" ? "active" : ""}
+          >
+            Chat
+          </button>
           <button onClick={handleLogout}>
   Logout
 </button>
@@ -908,6 +932,10 @@ console.log(
       {/* =====================================================
           HOME
       ====================================================== */}
+
+      {page === "chat" && currentUser && (
+        <Chat user={{ id: currentUser.id, username: currentUsername }} />
+      )}
 
       {page === "home" && (
 
