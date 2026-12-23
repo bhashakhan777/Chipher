@@ -37,7 +37,7 @@ const statusLabels = {
   ended: "Call ended",
 };
 
-export default function AudioCalls({ active = false, userId = "" }) {
+export default function AudioCalls({ active = false, userId = "", onServiceReady = () => {} }) {
   const serviceRef = useRef(null);
   const remoteAudioRef = useRef(null);
   const remoteVideoRef = useRef(null);
@@ -88,9 +88,11 @@ export default function AudioCalls({ active = false, userId = "" }) {
       onError: (cause) => { if (mounted) setError(cause?.message || "The call could not continue."); },
     });
     serviceRef.current = service;
+    onServiceReady(service);
     service.startInbox().catch((cause) => { if (mounted) setError(cause.message || "Call notifications are unavailable."); });
     return () => {
       mounted = false;
+      onServiceReady(null);
       if (serviceRef.current === service) serviceRef.current = null;
       service.close();
     };

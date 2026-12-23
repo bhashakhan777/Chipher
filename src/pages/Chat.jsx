@@ -7,7 +7,7 @@ const sameUserId = (first, second) =>
   typeof first === "string" && typeof second === "string" &&
   first.toLowerCase() === second.toLowerCase();
 
-export default function Chat({ user: initialUser }) {
+export default function Chat({ user: initialUser, onStartCall }) {
   const [currentUser, setCurrentUser] = useState(initialUser);
   const [searchText, setSearchText] = useState("");
   const [results, setResults] = useState([]);
@@ -19,6 +19,8 @@ export default function Chat({ user: initialUser }) {
   const [connection, setConnection] = useState("idle");
   const [connectionError, setConnectionError] = useState("");
   const [deliveryError, setDeliveryError] = useState("");
+  const [callError, setCallError] = useState("");
+  const [startingCall, setStartingCall] = useState(false);
   const [online, setOnline] = useState(false);
   const [typing, setTyping] = useState(false);
   const channelRef = useRef(null);
@@ -203,6 +205,19 @@ export default function Chat({ user: initialUser }) {
     sendTyping(false);
   };
 
+  const startCall = async (callType) => {
+    if (!partner || !onStartCall || startingCall) return;
+    setCallError("");
+    setStartingCall(true);
+    try {
+      await onStartCall(partner.username, callType, partner.id);
+    } catch (error) {
+      setCallError(error?.message || "Could not start this call.");
+    } finally {
+      setStartingCall(false);
+    }
+  };
+
   return (
     <main className="chat-page">
       <div className="chat-brand"><span className="chat-brand-mark">C</span><div><strong>CHiPER Chat</strong><small>Temporary private conversations</small></div></div>
@@ -220,7 +235,8 @@ export default function Chat({ user: initialUser }) {
           })}
         </div>
       </section> : <section className="chat-conversation">
-        <header className="chat-header"><button className="chat-back" onClick={leaveConversation} aria-label="Exit chat and return to search">←</button><span className="chat-avatar">{partner.username.slice(0, 1).toUpperCase()}</span><div className="chat-person"><strong>@{partner.username}</strong><span className={online ? "chat-status is-online" : "chat-status"}><i />{online ? "Online" : "Offline"}</span></div><button className="chat-exit" onClick={leaveConversation}>Exit chat</button></header>
+        <header className="chat-header"><button className="chat-back" onClick={leaveConversation} aria-label="Exit chat and return to search">←</button><span className="chat-avatar">{partner.username.slice(0, 1).toUpperCase()}</span><div className="chat-person"><strong>@{partner.username}</strong><span className={online ? "chat-status is-online" : "chat-status"}><i />{online ? "Online" : "Offline"}</span></div><div className="chat-call-actions" aria-label={`Call @${partner.username}`}><button type="button" className="chat-call-button" onClick={() => startCall("audio")} disabled={startingCall} aria-label={`Start audio call with @${partner.username}`} title="Audio call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5 4.5 5c-.7.4-.9 1.3-.7 2.1 1.4 6.2 6.2 11 12.4 12.4.8.2 1.7 0 2.1-.7l1.5-2.5-4.2-2.4-1.8 1.8a14 14 0 0 1-5.5-5.5l1.8-1.8L7 3.5Z" /></svg></button><button type="button" className="chat-call-button" onClick={() => startCall("video")} disabled={startingCall} aria-label={`Start video call with @${partner.username}`} title="Video call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-1l5 3V5l-5 3V7a2 2 0 0 0-2-2Z" /></svg></button></div><button className="chat-exit" onClick={leaveConversation}>Exit chat</button></header>
+        {callError && <p className="chat-notice chat-error" role="alert">{callError}</p>}
         <div className="chat-connection">{connection === "connecting" ? "Connecting securely…" : connection === "connected" ? "Private channel connected" : connection === "error" ? "Connection unavailable" : ""}</div>
         {connectionError && <p className="chat-notice chat-error" role="alert">{connectionError}</p>}
         <div className="chat-message-list" ref={listRef} aria-live="polite">

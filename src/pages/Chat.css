@@ -40,6 +40,11 @@
 .chat-status { color: var(--muted); font-size: 12px; line-height: 1.2; }
 .chat-status i { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--faint); }
 .chat-status.is-online i { background: var(--ok); box-shadow: 0 0 0 3px rgba(111,214,168,.12); }
+.chat-call-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.chat-call-button { width: 36px; height: 36px; display: grid; place-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 9px; color: var(--accent); background: transparent; transition: background .15s, border-color .15s, color .15s; }
+.chat-call-button:hover:not(:disabled) { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.chat-call-button:disabled { opacity: .55; }
+.chat-call-button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .chat-exit { padding: 8px 12px; color: var(--muted); background: transparent; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 12px; }
 .chat-exit:hover { color: #ff9696; border-color: var(--danger-line); }
 .chat-connection { min-height: 27px; padding: 5px 18px 0; color: var(--faint); font-size: 11px; }
@@ -70,6 +75,8 @@
   .chat-conversation { height: calc(100dvh - 168px); min-height: 380px; border-radius: 14px; }
   .chat-header { gap: 8px; padding: 10px; }
   .chat-exit { padding: 7px 9px; }
+  .chat-call-actions { gap: 2px; }
+  .chat-call-button { width: 34px; height: 36px; padding: 7px; }
   .chat-message-list { padding: 12px; }
   .chat-composer { gap: 7px; padding: 9px; }
   .chat-composer input { padding: 11px 10px; font-size: 16px; }

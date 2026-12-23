@@ -194,8 +194,9 @@ button:disabled {
   order: 1;
   margin-left: auto;
   padding-right: 6px;
-  color: var(--faint);
+  color: var(--text);
   font-size: 13px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -608,7 +609,7 @@ button:disabled {
   .nav-links {
     min-height: 58px;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: space-between;
     padding: 8px 4%;
     row-gap: 0;
   }
@@ -624,7 +625,16 @@ button:disabled {
     color: var(--text) !important;
     font-size: 22px !important;
     line-height: 1;
-    order: 3;
+    order: 1;
+  }
+
+  .mobile-nav-toggle svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
   }
 
   .nav-options {
@@ -644,6 +654,20 @@ button:disabled {
     display: flex;
   }
 
+  .nav-links > .logged-in-user {
+    order: 2;
+    margin-left: auto;
+    padding: 0 10px;
+    text-align: right;
+  }
+
+  .nav-links > .nav-logout {
+    order: 3;
+    min-height: 40px;
+    padding: 8px 11px;
+    white-space: nowrap;
+  }
+
   .nav-options > button {
     width: 100%;
     min-height: 42px;
@@ -655,14 +679,6 @@ button:disabled {
     order: initial;
     border: 1px solid var(--line);
     margin-top: 4px;
-  }
-
-  .nav-options .logged-in-user {
-    order: initial;
-    width: 100%;
-    margin: 2px 0 0;
-    padding: 10px 12px;
-    white-space: normal;
   }
 
   .hero {

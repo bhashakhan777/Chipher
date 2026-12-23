@@ -45,6 +45,7 @@ const [currentUser, setCurrentUser] = useState(null);
 const [authNotice, setAuthNotice] = useState("");
 const [mobileNavOpen, setMobileNavOpen] = useState(false);
 const navRef = useRef(null);
+const callServiceRef = useRef(null);
 const remoteLogoutStarted = useRef(false);
 
 useEffect(() => {
@@ -1001,7 +1002,9 @@ console.log(
             aria-controls="primary-navigation-options"
             onClick={() => setMobileNavOpen((open) => !open)}
           >
-            <span aria-hidden="true">{mobileNavOpen ? "×" : "☰"}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              {mobileNavOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
+            </svg>
           </button>
 
           <div className="nav-options" id="primary-navigation-options">
@@ -1058,19 +1061,10 @@ console.log(
           >
             Chat
           </button>
-          <button
-            onClick={() => navigateTo("calls")}
-            className={page === "calls" ? "active" : ""}
-          >
-            Calls
-          </button>
-          <button className="nav-logout" onClick={() => { setMobileNavOpen(false); handleLogout(); }}>
-  Logout
-</button>
-<span className="logged-in-user">
-  Welcome, {currentUsername}
-</span>
           </div>
+
+          <span className="logged-in-user">Welcome, {currentUsername}</span>
+          <button className="nav-logout" onClick={() => { setMobileNavOpen(false); handleLogout(); }}>Logout</button>
 
         </nav>
 
@@ -1082,10 +1076,16 @@ console.log(
       ====================================================== */}
 
       {page === "chat" && currentUser && (
-        <Chat user={{ id: currentUser.id, username: currentUsername }} />
+        <Chat
+          user={{ id: currentUser.id, username: currentUsername }}
+          onStartCall={(username, callType, recipientId) => {
+            if (!callServiceRef.current) throw new Error("Call service is still connecting. Try again in a moment.");
+            return callServiceRef.current.callUsername(username, callType, recipientId);
+          }}
+        />
       )}
 
-      <AudioCalls active={page === "calls"} userId={currentUser?.id || ""} />
+      <AudioCalls active={false} userId={currentUser?.id || ""} onServiceReady={(service) => { callServiceRef.current = service; }} />
 
       {page === "home" && (
 

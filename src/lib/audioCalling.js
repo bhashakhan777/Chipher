@@ -85,13 +85,14 @@ export class AudioCallingService {
     return { id, username: row.username };
   }
 
-  async callUsername(username, callType = "audio") {
+  async callUsername(username, callType = "audio", expectedRecipientId = null) {
     if (this.call) throw new Error("Finish your current call before starting another.");
     if (this.incomingCall) throw new Error("Answer or reject your incoming call first.");
     if (callType !== "audio" && callType !== "video") throw new Error("Call type must be audio or video.");
     const user = await this.authenticatedUser();
     this.user = user;
     const recipient = await this.findRecipient(username);
+    if (expectedRecipientId && !sameId(recipient.id, expectedRecipientId)) throw new Error("The selected chat user could not be verified. Reopen the conversation and try again.");
     // RLS verifies caller_id against auth.uid(); caller identity from the browser is not trusted.
     const { data: row, error } = await supabase.from("call_sessions").insert({
       caller_id: user.id, callee_id: recipient.id, caller_username: user.user_metadata?.username || "CHiPER user", callee_username: recipient.username, call_type: callType, status: "ringing",
