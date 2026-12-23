@@ -75,6 +75,15 @@ button:disabled {
   background: var(--ink);
 }
 
+.auth-notice {
+  padding: 12px 6%;
+  color: var(--text);
+  background: var(--danger-soft);
+  border-bottom: 1px solid var(--danger-line);
+  font-size: 14px;
+  text-align: center;
+}
+
 /* Auth-check loading screen */
 .chiper-login-page {
   min-height: 100vh;

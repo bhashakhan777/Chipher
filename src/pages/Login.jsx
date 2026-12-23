@@ -1,9 +1,10 @@
 
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
+import { establishSingleDeviceSession } from "../lib/singleDeviceSession";
 import "./Login.css";
 
-export default function Login() {
+export default function Login({ notice = "", onAuthNotice = () => {} }) {
   const [mode, setMode] = useState("login");
 
   const [username, setUsername] = useState("");
@@ -19,6 +20,19 @@ export default function Login() {
   const isRegister = mode === "register";
   const isVerify = mode === "verify";
 
+  const finishSingleDeviceLogin = async (session) => {
+    const result = await establishSingleDeviceSession(session);
+    if (!result.revoked) {
+      onAuthNotice("Login succeeded, but CHiPER could not revoke other sessions. Your previous devices may remain signed in; please try signing in again.");
+      return;
+    }
+    if (!result.notified) {
+      onAuthNotice("You are signed in here and other sessions were revoked. A previous device will be signed out when it reconnects.");
+      return;
+    }
+    onAuthNotice("");
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -33,13 +47,14 @@ export default function Login() {
           throw new Error("Enter your email and password.");
         }
 
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim().toLowerCase(),
           password,
         });
 
         if (error) throw error;
 
+        await finishSingleDeviceLogin(data.session);
         setMessage("Login successful!");
         return;
       }
@@ -82,6 +97,7 @@ export default function Login() {
           setMode("verify");
           setMessage("A six-digit verification code has been sent to your email.");
         } else {
+          await finishSingleDeviceLogin(data.session);
           setMessage("Account created successfully!");
         }
 
@@ -96,7 +112,7 @@ export default function Login() {
           throw new Error("Enter the complete six-digit OTP.");
         }
 
-        const { error } = await supabase.auth.verifyOtp({
+        const { data, error } = await supabase.auth.verifyOtp({
           email: email.trim().toLowerCase(),
           token: cleanOtp,
           type: "signup",
@@ -104,6 +120,7 @@ export default function Login() {
 
         if (error) throw error;
 
+        await finishSingleDeviceLogin(data.session);
         setMessage("Email verified successfully!");
       }
     } catch (err) {
@@ -276,6 +293,7 @@ export default function Login() {
               </>
             )}
 
+            {notice && <div className="login-success">{notice}</div>}
             {error && <div className="login-error">{error}</div>}
             {message && <div className="login-success">{message}</div>}
 

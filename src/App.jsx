@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "./lib/supabase";
+import { getAuthSessionId, isTransientAuthError } from "./lib/singleDeviceSession";
 import Login from "./pages/Login";
 import Chat from "./pages/Chat";
 
@@ -40,6 +41,8 @@ function App() {
 const [authChecking, setAuthChecking] = useState(true);
 const [currentUsername, setCurrentUsername] = useState("");
 const [currentUser, setCurrentUser] = useState(null);
+const [authNotice, setAuthNotice] = useState("");
+const remoteLogoutStarted = useRef(false);
 
 const syncProfile = async (user) => {
   const username = user?.user_metadata?.username;
@@ -74,6 +77,7 @@ useEffect(() => {
     setCurrentUsername(
       session?.user?.user_metadata?.username || ""
     );
+    if (session?.user) setAuthNotice("");
     setAuthChecking(false);
     if (session?.user) syncProfile(session.user);
   };
@@ -103,6 +107,90 @@ useEffect(() => {
     subscription.unsubscribe();
   };
 }, []);
+
+// Each authenticated session listens for a same-user device replacement.
+useEffect(() => {
+  if (!isLoggedIn || !currentUser?.id) return undefined;
+  let active = true;
+  let channel;
+  let validationInProgress = false;
+  let lastSessionId = null;
+  remoteLogoutStarted.current = false;
+
+  const validateSession = async () => {
+    if (!active || validationInProgress || remoteLogoutStarted.current) return;
+    validationInProgress = true;
+    let data;
+    let error;
+    try {
+      ({ data, error } = await supabase.auth.refreshSession());
+    } catch (refreshError) {
+      error = refreshError;
+    } finally {
+      validationInProgress = false;
+    }
+    if (!active || remoteLogoutStarted.current) return;
+    if (!error && data?.session) return;
+    if (isTransientAuthError(error)) return;
+
+    remoteLogoutStarted.current = true;
+    setAuthNotice("Your account was signed in on another device. You have been logged out for security.");
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } catch (signOutError) {
+      console.warn("Could not clear the revoked local session cleanly:", signOutError.message);
+    }
+    if (!active) return;
+    setIsLoggedIn(false);
+    setCurrentUser(null);
+    setCurrentUsername("");
+    setPage("home");
+  };
+
+  const connectSessionChannel = async () => {
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (!active || error || !session || session.user.id !== currentUser.id) return;
+    lastSessionId = getAuthSessionId(session);
+    await supabase.realtime.setAuth(session.access_token);
+    if (!active) return;
+
+    channel = supabase.channel(`chiper-session:${currentUser.id}`, {
+      config: { private: true },
+    });
+    channel
+      .on("broadcast", { event: "session-replaced" }, ({ payload }) => {
+        if (!active || !payload || typeof payload.issuedAt !== "number") return;
+        if (payload.sessionId && lastSessionId && payload.sessionId === lastSessionId) return;
+        // Refreshing distinguishes a revoked old session from a still-valid
+        // concurrent/new session; the new device must remain active.
+        validateSession();
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") validateSession();
+      });
+  };
+
+  connectSessionChannel().catch((error) => {
+    console.warn("Session replacement channel unavailable:", error.message);
+  });
+
+  const validateWhenActive = () => {
+    if (document.visibilityState === "visible") validateSession();
+  };
+  window.addEventListener("online", validateWhenActive);
+  window.addEventListener("focus", validateWhenActive);
+  document.addEventListener("visibilitychange", validateWhenActive);
+  const validationTimer = window.setInterval(validateSession, 5 * 60 * 1000);
+
+  return () => {
+    active = false;
+    window.clearInterval(validationTimer);
+    window.removeEventListener("online", validateWhenActive);
+    window.removeEventListener("focus", validateWhenActive);
+    document.removeEventListener("visibilitychange", validateWhenActive);
+    if (channel) supabase.removeChannel(channel);
+  };
+}, [isLoggedIn, currentUser?.id]);
 
 
 // =========================================================
@@ -859,9 +947,11 @@ console.log(
     <p>Checking your login session...</p>
   </div>
 ) : !isLoggedIn ? (
-  <Login/>
+  <Login notice={authNotice} onAuthNotice={setAuthNotice} />
 ) : (
       <div className="app">
+
+        {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
 
         <div className="nav-links">
 
