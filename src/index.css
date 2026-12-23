@@ -599,20 +599,20 @@ button:disabled {
 @media (max-width: 860px) {
   .nav-links {
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-start;
     padding: 10px 4%;
     row-gap: 6px;
   }
 
   .logged-in-user {
-    order: 0;
-    width: 100%;
-    margin-left: 0;
-    text-align: center;
+    order: 1;
+    width: auto;
+    margin-left: auto;
+    text-align: left;
   }
 
   .nav-links button:last-of-type {
-    order: 0;
+    order: 2;
   }
 
   .hero {

@@ -1,0 +1,107 @@
+.audio-calls-page {
+  width: min(760px, 100%);
+  min-height: calc(100vh - var(--nav-h));
+  margin: 0 auto;
+  padding: 54px 24px;
+}
+
+.audio-calls-heading { margin-bottom: 30px; }
+.call-eyebrow { color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: .12em; }
+.audio-calls-heading h1 { margin: 8px 0; font: 600 clamp(27px, 5vw, 36px)/1.2 var(--font-display); }
+.audio-calls-heading p, .call-search-title-row p, .call-privacy-note { color: var(--muted); }
+
+.call-search-panel {
+  max-width: 560px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.call-search-title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.call-search-title-row h2 { margin-bottom: 3px; font: 600 17px var(--font-display); }
+.call-search-title-row p { font-size: 13px; }
+.call-search-mark, .call-dialog-icon, .active-call-avatar, .call-user-avatar { display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; }
+.call-search-mark { width: 42px; height: 42px; color: var(--accent); background: var(--accent-soft); }
+.call-search-mark svg { width: 19px; height: 19px; }
+.call-search-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.call-search-input-wrap { display: flex; align-items: center; gap: 8px; padding: 0 13px; color: var(--faint); background: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-md); }
+.call-search-input-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.call-search-input-wrap > span { color: var(--muted); font-size: 17px; }
+.call-search-input-wrap input { width: 100%; min-width: 0; padding: 12px 0; color: var(--text); background: transparent; border: 0; outline: 0; font: inherit; }
+.call-search-input-wrap input::placeholder { color: var(--faint); }
+.call-search-state { padding: 14px 2px 2px; color: var(--muted); font-size: 13px; }
+.call-user-results { margin-top: 12px; list-style: none; }
+.call-user-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 2px; border-top: 1px solid var(--line); }
+.call-user-avatar { width: 38px; height: 38px; color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.call-user-name { min-width: 0; flex: 1; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.call-user-action { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; color: var(--accent); background: var(--accent-soft); border: 1px solid transparent; border-radius: 9px; font-size: 13px; font-weight: 600; transition: background .18s, border-color .18s, transform .18s; }
+.call-user-action:hover:not(:disabled) { background: rgba(143,168,255,.2); border-color: var(--line-strong); transform: translateY(-1px); }
+.call-user-action:disabled { opacity: .5; cursor: not-allowed; }
+.call-user-action svg { width: 15px; height: 15px; }
+.call-user-action svg path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.call-privacy-note { max-width: 560px; margin-top: 18px; font-size: 12px; }
+.call-error { margin-top: 12px; color: #ff9696; font-size: 13px; }
+.call-page-error { max-width: 560px; }
+
+.call-dialog-backdrop { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(3, 6, 14, .72); backdrop-filter: blur(6px); animation: call-backdrop-in .18s ease-out; }
+.call-dialog { width: min(420px, 100%); padding: 30px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: 0 24px 80px rgba(0,0,0,.4); animation: call-card-in .22s ease-out; }
+.call-dialog-icon { width: 54px; height: 54px; margin-bottom: 18px; color: var(--accent); background: var(--accent-soft); animation: call-ring 1.8s ease-in-out infinite; }
+.call-dialog-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.call-dialog h2 { margin-top: 9px; font: 600 25px var(--font-display); }
+.call-dialog > p:not(.call-error) { color: var(--muted); }
+.call-dialog-actions { display: flex; gap: 10px; margin-top: 24px; }
+.call-dialog-actions button { display: inline-flex; flex: 1; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 9px; color: var(--text); background: var(--surface-2); font-weight: 600; transition: filter .18s, transform .18s; }
+.call-dialog-actions button:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
+.call-dialog-actions button:disabled { opacity: .5; cursor: wait; }
+.call-dialog-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.call-dialog-actions .call-accept { color: var(--accent-ink); background: var(--accent); border-color: transparent; }
+.call-reject { color: #ffb3b3 !important; border-color: var(--danger-line) !important; background: var(--danger-soft) !important; }
+
+.active-call-panel { position: fixed; right: 18px; bottom: 18px; z-index: 25; width: min(390px, calc(100vw - 36px)); padding: 16px; background: rgba(21,27,45,.97); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 16px 50px rgba(0,0,0,.35); animation: call-card-in .2s ease-out; backdrop-filter: blur(12px); }
+.active-call-panel.is-ringing { border-color: rgba(143,168,255,.48); }
+.active-call-summary { display: flex; align-items: center; gap: 12px; }
+.active-call-avatar { width: 42px; height: 42px; color: var(--accent); background: var(--accent-soft); }
+.active-call-avatar svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.active-call-info { min-width: 0; flex: 1; }
+.active-call-info strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.active-call-status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+.call-status-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--faint); }
+.call-status-dot.connected { background: var(--ok); box-shadow: 0 0 0 3px rgba(111,214,168,.12); }
+.call-status-dot.ringing, .call-status-dot.connecting, .call-status-dot.reconnecting { background: var(--accent); animation: call-dot-pulse 1.3s ease-in-out infinite; }
+.active-call-actions { display: flex; gap: 9px; margin-top: 14px; }
+.call-control { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 39px; padding: 8px 12px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 9px; font-size: 12px; font-weight: 600; }
+.call-control:hover { filter: brightness(1.12); }
+.call-control svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.call-control.is-muted { color: #ffb3b3; border-color: var(--danger-line); background: var(--danger-soft); }
+.call-end-control { margin-left: auto; color: #ffb3b3; border-color: var(--danger-line); background: var(--danger-soft); }
+.active-call-panel .call-error { margin-bottom: 0; }
+
+.call-result-toast, .call-feedback-toast { position: fixed; right: 18px; bottom: 18px; z-index: 26; display: flex; align-items: center; gap: 12px; width: min(400px, calc(100vw - 36px)); padding: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.34); animation: call-card-in .2s ease-out; }
+.call-result-toast { bottom: 18px; }
+.call-result-symbol { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 50%; color: var(--accent); background: var(--accent-soft); font-size: 18px; font-weight: 700; }
+.call-result-toast.rejected .call-result-symbol, .call-result-toast.failed .call-result-symbol { color: #ffb3b3; background: var(--danger-soft); }
+.call-result-toast > div { min-width: 0; flex: 1; }
+.call-result-toast strong, .call-result-toast > div > span { display: block; }
+.call-result-toast > div > span { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.call-result-toast > button, .call-feedback-toast > button { width: 30px; height: 30px; flex: 0 0 30px; color: var(--muted); background: transparent; border: 0; border-radius: 7px; font-size: 20px; }
+.call-result-toast > button:hover, .call-feedback-toast > button:hover { color: var(--text); background: var(--surface-2); }
+.call-feedback-toast { color: #ffb3b3; border-color: var(--danger-line); }
+.call-feedback-toast > button { margin-left: auto; }
+
+@keyframes call-ring { 50% { box-shadow: 0 0 0 9px rgba(143,168,255,.06); } }
+@keyframes call-dot-pulse { 50% { opacity: .45; } }
+@keyframes call-card-in { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes call-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (max-width: 600px) {
+  .audio-calls-page { padding: 38px 16px; }
+  .call-search-panel { padding: 18px; }
+  .call-user-row { gap: 9px; }
+  .active-call-panel, .call-result-toast, .call-feedback-toast { right: 12px; bottom: 12px; width: calc(100vw - 24px); }
+  .call-dialog { padding: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-dialog-backdrop, .call-dialog, .call-dialog-icon, .active-call-panel, .call-result-toast, .call-feedback-toast { animation: none; }
+  .call-status-dot { animation: none; }
+}

@@ -3,6 +3,7 @@ import { supabase } from "./lib/supabase";
 import { getAuthSessionId, isTransientAuthError } from "./lib/singleDeviceSession";
 import Login from "./pages/Login";
 import Chat from "./pages/Chat";
+import AudioCalls from "./pages/AudioCalls";
 
 import {
   generateKeyPair,
@@ -1021,6 +1022,12 @@ console.log(
           >
             Chat
           </button>
+          <button
+            onClick={() => setPage("calls")}
+            className={page === "calls" ? "active" : ""}
+          >
+            Calls
+          </button>
           <button onClick={handleLogout}>
   Logout
 </button>
@@ -1040,6 +1047,8 @@ console.log(
       {page === "chat" && currentUser && (
         <Chat user={{ id: currentUser.id, username: currentUsername }} />
       )}
+
+      <AudioCalls active={page === "calls"} userId={currentUser?.id || ""} />
 
       {page === "home" && (
 
