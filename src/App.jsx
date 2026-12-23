@@ -951,7 +951,21 @@ console.log(
 ) : (
       <div className="app">
 
-        {authNotice && <div className="auth-notice" role="status">{authNotice}</div>}
+        {authNotice && (
+          <div className="auth-notice" role="status">
+            <span className="auth-notice-text">{authNotice}</span>
+            <button
+              className="auth-notice-dismiss"
+              type="button"
+              aria-label="Dismiss notification"
+              onClick={() => setAuthNotice("")}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        )}
 
         <div className="nav-links">
 

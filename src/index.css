@@ -76,12 +76,59 @@ button:disabled {
 }
 
 .auth-notice {
-  padding: 12px 6%;
+  min-height: 60px;
+  padding: 8px 6%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   color: var(--text);
   background: var(--danger-soft);
   border-bottom: 1px solid var(--danger-line);
   font-size: 14px;
   text-align: center;
+}
+
+.auth-notice-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.auth-notice-dismiss {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+}
+
+.auth-notice-dismiss:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger-line);
+}
+
+.auth-notice-dismiss svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+@media (max-width: 480px) {
+  .auth-notice {
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    text-align: left;
+  }
 }
 
 /* Auth-check loading screen */
