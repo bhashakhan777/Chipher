@@ -159,6 +159,14 @@ button:disabled {
   border-bottom: 1px solid var(--line);
 }
 
+.nav-options {
+  display: contents;
+}
+
+.mobile-nav-toggle {
+  display: none;
+}
+
 .nav-links button {
   background: transparent;
   border: none;
@@ -191,12 +199,12 @@ button:disabled {
   white-space: nowrap;
 }
 
-.nav-links button:last-of-type {
+.nav-links .nav-logout {
   order: 2;
   border: 1px solid var(--line);
 }
 
-.nav-links button:last-of-type:hover {
+.nav-links .nav-logout:hover {
   border-color: var(--danger-line);
   background: var(--danger-soft);
 }
@@ -598,21 +606,63 @@ button:disabled {
 
 @media (max-width: 860px) {
   .nav-links {
+    min-height: 58px;
     flex-wrap: wrap;
-    justify-content: flex-start;
-    padding: 10px 4%;
-    row-gap: 6px;
+    justify-content: flex-end;
+    padding: 8px 4%;
+    row-gap: 0;
   }
 
-  .logged-in-user {
-    order: 1;
-    width: auto;
-    margin-left: auto;
+  .mobile-nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid var(--line) !important;
+    color: var(--text) !important;
+    font-size: 22px !important;
+    line-height: 1;
+    order: 3;
+  }
+
+  .nav-options {
+    display: none;
+    order: 4;
+    flex-basis: 100%;
+    width: 100%;
+    padding: 8px 0 4px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    border-top: 1px solid var(--line);
+    margin-top: 8px;
+  }
+
+  .mobile-nav-open .nav-options {
+    display: flex;
+  }
+
+  .nav-options > button {
+    width: 100%;
+    min-height: 42px;
     text-align: left;
+    padding: 10px 12px;
   }
 
-  .nav-links button:last-of-type {
-    order: 2;
+  .nav-links .nav-options .nav-logout {
+    order: initial;
+    border: 1px solid var(--line);
+    margin-top: 4px;
+  }
+
+  .nav-options .logged-in-user {
+    order: initial;
+    width: 100%;
+    margin: 2px 0 0;
+    padding: 10px 12px;
+    white-space: normal;
   }
 
   .hero {
@@ -651,10 +701,7 @@ button:disabled {
 }
 
 @media (max-width: 480px) {
-  .nav-links button {
-    padding: 7px 10px;
-    font-size: 13px;
-  }
+  .nav-links { padding-right: max(12px, env(safe-area-inset-right)); padding-left: max(12px, env(safe-area-inset-left)); }
 
   .hero {
     padding: 40px 18px;

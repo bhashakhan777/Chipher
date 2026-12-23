@@ -43,7 +43,30 @@ const [authChecking, setAuthChecking] = useState(true);
 const [currentUsername, setCurrentUsername] = useState("");
 const [currentUser, setCurrentUser] = useState(null);
 const [authNotice, setAuthNotice] = useState("");
+const [mobileNavOpen, setMobileNavOpen] = useState(false);
+const navRef = useRef(null);
 const remoteLogoutStarted = useRef(false);
+
+useEffect(() => {
+  if (!mobileNavOpen) return undefined;
+  const closeOnOutside = (event) => {
+    if (!navRef.current?.contains(event.target)) setMobileNavOpen(false);
+  };
+  const closeOnEscape = (event) => {
+    if (event.key === "Escape") setMobileNavOpen(false);
+  };
+  document.addEventListener("pointerdown", closeOnOutside);
+  document.addEventListener("keydown", closeOnEscape);
+  return () => {
+    document.removeEventListener("pointerdown", closeOnOutside);
+    document.removeEventListener("keydown", closeOnEscape);
+  };
+}, [mobileNavOpen]);
+
+const navigateTo = (nextPage) => {
+  setPage(nextPage);
+  setMobileNavOpen(false);
+};
 
 const syncProfile = async (user) => {
   const username = user?.user_metadata?.username;
@@ -968,10 +991,23 @@ console.log(
           </div>
         )}
 
-        <div className="nav-links">
+        <nav ref={navRef} className={`nav-links${mobileNavOpen ? " mobile-nav-open" : ""}`} aria-label="Main navigation">
 
           <button
-            onClick={() => setPage("home")}
+            type="button"
+            className="mobile-nav-toggle"
+            aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileNavOpen}
+            aria-controls="primary-navigation-options"
+            onClick={() => setMobileNavOpen((open) => !open)}
+          >
+            <span aria-hidden="true">{mobileNavOpen ? "×" : "☰"}</span>
+          </button>
+
+          <div className="nav-options" id="primary-navigation-options">
+
+          <button
+            onClick={() => navigateTo("home")}
             className={
               page === "home"
                 ? "active"
@@ -983,7 +1019,7 @@ console.log(
 
 
           <button
-            onClick={() => setPage("send")}
+            onClick={() => navigateTo("send")}
             className={
               page === "send"
                 ? "active"
@@ -995,7 +1031,7 @@ console.log(
 
 
           <button
-            onClick={() => setPage("receive")}
+            onClick={() => navigateTo("receive")}
             className={
               page === "receive"
                 ? "active"
@@ -1007,7 +1043,7 @@ console.log(
 
 
           <button
-            onClick={() => setPage("keys")}
+            onClick={() => navigateTo("keys")}
             className={
               page === "keys"
                 ? "active"
@@ -1017,25 +1053,26 @@ console.log(
             My Keys
           </button>
           <button
-            onClick={() => setPage("chat")}
+            onClick={() => navigateTo("chat")}
             className={page === "chat" ? "active" : ""}
           >
             Chat
           </button>
           <button
-            onClick={() => setPage("calls")}
+            onClick={() => navigateTo("calls")}
             className={page === "calls" ? "active" : ""}
           >
             Calls
           </button>
-          <button onClick={handleLogout}>
+          <button className="nav-logout" onClick={() => { setMobileNavOpen(false); handleLogout(); }}>
   Logout
 </button>
 <span className="logged-in-user">
   Welcome, {currentUsername}
 </span>
+          </div>
 
-        </div>
+        </nav>
 
       
 
