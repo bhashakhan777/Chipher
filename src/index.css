@@ -450,6 +450,7 @@ button:disabled {
 }
 
 .profile-card {
+  position: relative;
   width: min(100%, 480px);
   padding: clamp(24px, 6vw, 40px);
   text-align: center;
@@ -457,6 +458,40 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.18);
+}
+
+.profile-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--surface-2);
+  transition: color 0.15s, border-color 0.15s, background 0.15s, transform 0.12s;
+}
+
+.profile-close:hover {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: scale(1.04);
+}
+
+.profile-close:active { transform: scale(0.94); }
+.profile-close svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 .profile-avatar {

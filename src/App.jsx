@@ -38,6 +38,7 @@ function App() {
   // =========================================================
 
   const [page, setPage] = useState("home");
+ const [profileReturnPage, setProfileReturnPage] = useState("home");
  const [isLoggedIn, setIsLoggedIn] = useState(false);
 const [authChecking, setAuthChecking] = useState(true);
 const [currentUsername, setCurrentUsername] = useState("");
@@ -65,8 +66,15 @@ useEffect(() => {
 }, [mobileNavOpen]);
 
 const navigateTo = (nextPage) => {
+  if (nextPage === "profile" && page !== "profile") {
+    setProfileReturnPage(page);
+  }
   setPage(nextPage);
   setMobileNavOpen(false);
+};
+
+const closeProfile = () => {
+  setPage(profileReturnPage || "home");
 };
 
 // =========================================================
@@ -1086,6 +1094,17 @@ console.log(
       {page === "profile" && (
         <main className="profile-page">
           <section className="profile-card" aria-labelledby="profile-title">
+            <button
+              type="button"
+              className="profile-close"
+              onClick={closeProfile}
+              aria-label="Close profile and return to previous screen"
+              title="Close profile"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
+            </button>
             <div className="profile-avatar" aria-hidden="true">
               {(currentUsername.trim().charAt(0) || "?").toUpperCase()}
             </div>
