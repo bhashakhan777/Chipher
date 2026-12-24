@@ -70,6 +70,22 @@ export default function Login({ notice = "", onAuthNotice = () => {} }) {
           );
         }
 
+        // Usernames are stored in auth metadata. Reuse the app's existing
+        // user search RPC to warn before attempting to register a duplicate.
+        const { data: matchingUsers, error: usernameLookupError } = await supabase.rpc(
+          "search_chat_users",
+          { search_term: cleanUsername }
+        );
+        if (usernameLookupError) {
+          throw new Error("Could not check username availability. Please try again.");
+        }
+        const usernameTaken = (Array.isArray(matchingUsers) ? matchingUsers : []).some(
+          (user) => user?.username?.toLowerCase() === cleanUsername
+        );
+        if (usernameTaken) {
+          throw new Error("That username is already in use. Please choose another username.");
+        }
+
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
           throw new Error("Enter a valid email address.");
         }

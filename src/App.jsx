@@ -69,16 +69,6 @@ const navigateTo = (nextPage) => {
   setMobileNavOpen(false);
 };
 
-const syncProfile = async (user) => {
-  const username = user?.user_metadata?.username;
-  if (!user?.id || !username) return;
-  const { error } = await supabase.from("profiles").upsert(
-    { id: user.id, username },
-    { onConflict: "id" }
-  );
-  if (error) console.warn("Could not sync CHiPER profile:", error.message);
-};
-
 // =========================================================
 // RESTORE EXISTING LOGIN SESSION
 // =========================================================
@@ -104,7 +94,6 @@ useEffect(() => {
     );
     if (session?.user) setAuthNotice("");
     setAuthChecking(false);
-    if (session?.user) syncProfile(session.user);
   };
 
   restoreSession();
@@ -120,7 +109,6 @@ useEffect(() => {
       session?.user?.user_metadata?.username || ""
     );
 
-    if (session?.user) setTimeout(() => syncProfile(session.user), 0);
 
     if (event === "SIGNED_OUT") {
       setPage("home");
@@ -1063,8 +1051,16 @@ console.log(
           </button>
           </div>
 
-          <span className="logged-in-user">Welcome, {currentUsername}</span>
-          <button className="nav-logout" onClick={() => { setMobileNavOpen(false); handleLogout(); }}>Logout</button>
+          <button
+            type="button"
+            className={`profile-nav-button${page === "profile" ? " active" : ""}`}
+            onClick={() => navigateTo("profile")}
+            aria-label="Open profile"
+            aria-current={page === "profile" ? "page" : undefined}
+            title="Profile"
+          >
+            {(currentUsername.trim().charAt(0) || "?").toUpperCase()}
+          </button>
 
         </nav>
 
@@ -1086,6 +1082,35 @@ console.log(
       )}
 
       <AudioCalls active={false} userId={currentUser?.id || ""} onServiceReady={(service) => { callServiceRef.current = service; }} />
+
+      {page === "profile" && (
+        <main className="profile-page">
+          <section className="profile-card" aria-labelledby="profile-title">
+            <div className="profile-avatar" aria-hidden="true">
+              {(currentUsername.trim().charAt(0) || "?").toUpperCase()}
+            </div>
+            <div className="tag">ACCOUNT</div>
+            <h1 id="profile-title">Your profile</h1>
+            <div className="profile-details">
+              <div className="profile-detail">
+                <span>Username</span>
+                <strong>{currentUsername.trim() || "Username not set"}</strong>
+              </div>
+              <div className="profile-detail">
+                <span>Email address</span>
+                <strong>{currentUser?.email || "Email unavailable"}</strong>
+              </div>
+            </div>
+            <button type="button" className="profile-logout" onClick={handleLogout}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M10 17l5-5-5-5M15 12H3" />
+                <path d="M12 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
+              </svg>
+              Logout
+            </button>
+          </section>
+        </main>
+      )}
 
       {page === "home" && (
 
